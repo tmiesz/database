@@ -1,28 +1,28 @@
 internal class LeafNode(Page page, TreeLayout layout) : Node(page)
 {
-    private int CellStart(int cell) => Constants.LEAF_NODE_HEADER_SIZE + (cell * Layout.LeafCellSize);
+    private int CellStart(int cell) => NodeFormat.LEAF_NODE_HEADER_SIZE + (cell * Layout.LeafCellSize);
     private int ValueStart(int cell) => CellStart(cell) + Layout.LeafValueOffset;
     public byte[] MaxKey => GetKey((int)CellCount - 1).ToArray();
 
     public int NextLeaf
     {
-        get => BitConverter.ToInt32(Page.Data, Constants.LEAF_NODE_NEXT_LEAF_OFFSET);
+        get => BitConverter.ToInt32(Page.Data, NodeFormat.LEAF_NODE_NEXT_LEAF_OFFSET);
         set
         {
             Page.MarkDirty();
             var bytes = BitConverter.GetBytes(value);
-            Array.Copy(bytes, 0, Page.Data, Constants.LEAF_NODE_NEXT_LEAF_OFFSET, bytes.Length);
+            Array.Copy(bytes, 0, Page.Data, NodeFormat.LEAF_NODE_NEXT_LEAF_OFFSET, bytes.Length);
         }
     }
 
     public uint CellCount
     {
-        get => BitConverter.ToUInt32(Page.Data, Constants.LEAF_NODE_CELL_COUNT_OFFSET);
+        get => BitConverter.ToUInt32(Page.Data, NodeFormat.LEAF_NODE_CELL_COUNT_OFFSET);
         set
         {
             Page.MarkDirty();
             var bytes = BitConverter.GetBytes(value);
-            Array.Copy(bytes, 0, Page.Data, Constants.LEAF_NODE_CELL_COUNT_OFFSET, bytes.Length);
+            Array.Copy(bytes, 0, Page.Data, NodeFormat.LEAF_NODE_CELL_COUNT_OFFSET, bytes.Length);
         }
     }
 

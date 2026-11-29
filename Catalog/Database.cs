@@ -14,21 +14,21 @@ internal class Database
     public static Database Open(string fileName)
     {
         var pager = new Pager(fileName);
-        var tableLayout = new TreeLayout(TableKey.SIZE, Row.ROW_SIZE, Constants.INTERNAL_NODE_MAX_CELLS);
-        var indexLayout = new TreeLayout(UsernameKey.SIZE, 0, Constants.INTERNAL_NODE_MAX_CELLS);
+        var tableLayout = new TreeLayout(TableKey.SIZE, Row.ROW_SIZE, NodeFormat.INTERNAL_NODE_MAX_CELLS);
+        var indexLayout = new TreeLayout(UsernameKey.SIZE, 0, NodeFormat.INTERNAL_NODE_MAX_CELLS);
 
         int tableRoot;
         int indexRoot;
 
         if (pager.PageCount == 0)
         {
-            var header = new Header(pager.RetrievePage(Constants.DB_HEADER_PAGE_NUMBER));
+            var header = new Header(pager.RetrievePage(HeaderFormat.DB_HEADER_PAGE_NUMBER));
             header.Initialize();
 
-            tableRoot = Constants.DB_HEADER_PAGE_NUMBER + 1;
+            tableRoot = HeaderFormat.DB_HEADER_PAGE_NUMBER + 1;
             indexRoot = tableRoot + 1;
-            header.SetRoot(Constants.TABLE_TREE, tableRoot);
-            header.SetRoot(Constants.USERNAME_INDEX_TREE, indexRoot);
+            header.SetRoot(HeaderFormat.TABLE_TREE, tableRoot);
+            header.SetRoot(HeaderFormat.USERNAME_INDEX_TREE, indexRoot);
 
             new Btree(pager, tableLayout, tableRoot).InitializeEmpty();
             new Btree(pager, indexLayout, indexRoot).InitializeEmpty();
@@ -36,7 +36,7 @@ internal class Database
         }
         else
         {
-            var header = new Header(pager.RetrievePage(Constants.DB_HEADER_PAGE_NUMBER));
+            var header = new Header(pager.RetrievePage(HeaderFormat.DB_HEADER_PAGE_NUMBER));
 
             if (!header.IsValid)
             {
@@ -44,11 +44,11 @@ internal class Database
                 Environment.Exit(1);
             }
 
-            tableRoot = header.GetRoot(Constants.TABLE_TREE);
-            indexRoot = header.GetRoot(Constants.USERNAME_INDEX_TREE);
+            tableRoot = header.GetRoot(HeaderFormat.TABLE_TREE);
+            indexRoot = header.GetRoot(HeaderFormat.USERNAME_INDEX_TREE);
 
-            if (tableRoot <= Constants.DB_HEADER_PAGE_NUMBER || tableRoot >= pager.PageCount ||
-                indexRoot <= Constants.DB_HEADER_PAGE_NUMBER || indexRoot >= pager.PageCount ||
+            if (tableRoot <= HeaderFormat.DB_HEADER_PAGE_NUMBER || tableRoot >= pager.PageCount ||
+                indexRoot <= HeaderFormat.DB_HEADER_PAGE_NUMBER || indexRoot >= pager.PageCount ||
                 indexRoot == tableRoot)
             {
                 Console.WriteLine("Damaged database header.");

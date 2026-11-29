@@ -1,25 +1,25 @@
 internal class InternalNode(Page page, TreeLayout layout) : Node(page)
 {
-    private int CellStart(int cell) => Constants.INTERNAL_NODE_HEADER_SIZE + (cell * Layout.InternalCellSize);
+    private int CellStart(int cell) => NodeFormat.INTERNAL_NODE_HEADER_SIZE + (cell * Layout.InternalCellSize);
 
     public uint NumKeys
     {
-        get => BitConverter.ToUInt32(Page.Data, Constants.INTERNAL_NODE_NUM_KEYS_OFFSET);
+        get => BitConverter.ToUInt32(Page.Data, NodeFormat.INTERNAL_NODE_NUM_KEYS_OFFSET);
         set
         {
             Page.MarkDirty();
             var bytes = BitConverter.GetBytes(value);
-            Array.Copy(bytes, 0, Page.Data, Constants.INTERNAL_NODE_NUM_KEYS_OFFSET, bytes.Length);
+            Array.Copy(bytes, 0, Page.Data, NodeFormat.INTERNAL_NODE_NUM_KEYS_OFFSET, bytes.Length);
         }
     }
     public int RightChild
     {
-        get => BitConverter.ToInt32(Page.Data, Constants.INTERNAL_NODE_RIGHT_CHILD_OFFSET);
+        get => BitConverter.ToInt32(Page.Data, NodeFormat.INTERNAL_NODE_RIGHT_CHILD_OFFSET);
         set
         {
             Page.MarkDirty();
             var bytes = BitConverter.GetBytes(value);
-            Array.Copy(bytes, 0, Page.Data, Constants.INTERNAL_NODE_RIGHT_CHILD_OFFSET, bytes.Length);
+            Array.Copy(bytes, 0, Page.Data, NodeFormat.INTERNAL_NODE_RIGHT_CHILD_OFFSET, bytes.Length);
         }
     }
 
@@ -34,7 +34,7 @@ internal class InternalNode(Page page, TreeLayout layout) : Node(page)
     }
 
     public ReadOnlySpan<byte> GetKey(int cell) =>
-        Page.Data.AsSpan(CellStart(cell) + Constants.INTERNAL_NODE_KEY_OFFSET, Layout.KeySize);
+        Page.Data.AsSpan(CellStart(cell) + NodeFormat.INTERNAL_NODE_KEY_OFFSET, Layout.KeySize);
 
     public void SetKeyForCell(int cell, ReadOnlySpan<byte> key)
     {
@@ -42,7 +42,7 @@ internal class InternalNode(Page page, TreeLayout layout) : Node(page)
             throw new ArgumentException("Key length does not match the layout.", nameof(key));
 
         Page.MarkDirty();
-        key.CopyTo(Page.Data.AsSpan(CellStart(cell) + Constants.INTERNAL_NODE_KEY_OFFSET, Layout.KeySize));
+        key.CopyTo(Page.Data.AsSpan(CellStart(cell) + NodeFormat.INTERNAL_NODE_KEY_OFFSET, Layout.KeySize));
     }
 
     public int GetChild(int childNumber)

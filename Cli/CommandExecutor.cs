@@ -63,7 +63,7 @@ static internal class CommandExecutor
                 Environment.Exit(0);
                 break;
             case "constants":
-                Constants.Print(database.Table.Tree.Layout);
+                ConstantsPrinter.Print(database.Table.Tree.Layout);
                 break;
             case "btree":
                 Console.WriteLine("Tree:");

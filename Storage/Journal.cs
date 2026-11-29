@@ -6,7 +6,7 @@ internal class Journal(string databaseFileName)
     {
         using var journal = new FileStream(FileName, FileMode.Create, FileAccess.Write);
         CrashPoint.At("after-journal-created");
-        journal.Position = Constants.JOURNAL_HEADER_SIZE;
+        journal.Position = JournalFormat.JOURNAL_HEADER_SIZE;
 
         var original = new byte[Constants.PAGE_SIZE];
 
@@ -31,14 +31,14 @@ internal class Journal(string databaseFileName)
 
         CrashPoint.At("after-journal-records");
 
-        var header = new byte[Constants.JOURNAL_HEADER_SIZE];
+        var header = new byte[JournalFormat.JOURNAL_HEADER_SIZE];
 
-        var magicBytes = BitConverter.GetBytes(Constants.JOURNAL_MAGIC);
-        Array.Copy(magicBytes, 0, header, Constants.JOURNAL_MAGIC_OFFSET, magicBytes.Length);
+        var magicBytes = BitConverter.GetBytes(JournalFormat.JOURNAL_MAGIC);
+        Array.Copy(magicBytes, 0, header, JournalFormat.JOURNAL_MAGIC_OFFSET, magicBytes.Length);
         var originalPageCountBytes = BitConverter.GetBytes(originalPageCount);
-        Array.Copy(originalPageCountBytes, 0, header, Constants.JOURNAL_ORIGINAL_PAGE_COUNT_OFFSET, originalPageCountBytes.Length);
+        Array.Copy(originalPageCountBytes, 0, header, JournalFormat.JOURNAL_ORIGINAL_PAGE_COUNT_OFFSET, originalPageCountBytes.Length);
         var recordCountBytes = BitConverter.GetBytes(recordCount);
-        Array.Copy(recordCountBytes, 0, header, Constants.JOURNAL_RECORD_COUNT_OFFSET, recordCountBytes.Length);
+        Array.Copy(recordCountBytes, 0, header, JournalFormat.JOURNAL_RECORD_COUNT_OFFSET, recordCountBytes.Length);
 
         journal.Position = 0;
         journal.Write(header, 0, header.Length);
