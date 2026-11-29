@@ -4,5 +4,18 @@
     Environment.Exit(1);
 }
 
-var database = Database.Open(args[0]);
+Database database;
+
+try
+{
+    database = Database.Open(args[0]);
+
+}
+catch (DatabaseException e)
+{
+    Console.WriteLine(e.Message);
+    Environment.Exit(1);
+    return;
+}
+
 Repl.Run(database);

@@ -5,7 +5,16 @@ static internal class Repl
         while (true)
         {
             PrintPrompt();
-            HandleInput(ReadInput(), database);
+            try
+            {
+                HandleInput(ReadInput(), database);
+            }
+            catch (DatabaseException e)
+            {
+                Console.WriteLine(e.Message);
+                if (database.Pager.Abort())
+                    Console.WriteLine("Transaction rolled back");
+            }
         }
     }
 

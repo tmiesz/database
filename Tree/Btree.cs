@@ -62,9 +62,7 @@ internal class Btree(Pager pager, TreeLayout layout, int rootPageNumber)
                 }
                 break;
             default:
-                Console.WriteLine("Unexpected node type.");
-                Environment.Exit(1);
-                break;
+                throw new DatabaseException("Unexpected node type.");
         }
     }
 

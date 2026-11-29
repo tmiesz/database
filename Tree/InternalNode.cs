@@ -51,10 +51,8 @@ internal class InternalNode(Page page, TreeLayout layout) : Node(page)
         var child = childNumber == NumKeys ? RightChild : BitConverter.ToInt32(Page.Data, CellStart(childNumber));
 
         if (child == Constants.INVALID_PAGE_NUMBER)
-        {
-            Console.WriteLine($"Tried to access child number {childNumber}, but it is an invalid page.");
-            Environment.Exit(1);
-        }
+            throw new DatabaseException($"Tried to access child number {childNumber}, but it is an invalid page.");
+
         return child;
     }
 
@@ -107,10 +105,7 @@ internal class InternalNode(Page page, TreeLayout layout) : Node(page)
     private void ValidateChildNumber(int childNumber)
     {
         if (childNumber > NumKeys)
-        {
-            Console.WriteLine($"Tried to access child number {childNumber} > num keys {NumKeys}");
-            Environment.Exit(1);
-        }
+            throw new DatabaseException($"Tried to access child number {childNumber} > num keys {NumKeys}");
     }
 }
 

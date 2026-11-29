@@ -39,10 +39,7 @@ internal class Database
             var header = new Header(pager.RetrievePage(HeaderFormat.DB_HEADER_PAGE_NUMBER));
 
             if (!header.IsValid)
-            {
-                Console.WriteLine("Not a valid database file.");
-                Environment.Exit(1);
-            }
+                throw new DatabaseException("Not a valid database file.");
 
             tableRoot = header.GetRoot(HeaderFormat.TABLE_TREE);
             indexRoot = header.GetRoot(HeaderFormat.USERNAME_INDEX_TREE);
@@ -50,10 +47,7 @@ internal class Database
             if (tableRoot <= HeaderFormat.DB_HEADER_PAGE_NUMBER || tableRoot >= pager.PageCount ||
                 indexRoot <= HeaderFormat.DB_HEADER_PAGE_NUMBER || indexRoot >= pager.PageCount ||
                 indexRoot == tableRoot)
-            {
-                Console.WriteLine("Damaged database header.");
-                Environment.Exit(1);
-            }
+                throw new DatabaseException("Damaged database header.");
         }
 
         var tableTree = new Btree(pager, tableLayout, tableRoot);

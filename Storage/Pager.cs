@@ -20,10 +20,7 @@ internal class Pager
         Recover();
         var length = FileStream.Length;
         if (length % Constants.PAGE_SIZE != 0)
-        {
-            Console.WriteLine("Db file is not a whole number of pages. Corrupt file.");
-            Environment.Exit(1);
-        }
+            throw new DatabaseException("Db file is not a whole number of pages. Corrupt file.");
         PageCount = (int)(length / Constants.PAGE_SIZE);
     }
 
@@ -31,10 +28,7 @@ internal class Pager
     public Page RetrievePage(int pageNumber)
     {
         if (pageNumber >= Constants.MAX_PAGES)
-        {
-            Console.WriteLine($"Tried to fetch page number out of bounds. {pageNumber} > {Constants.MAX_PAGES - 1}");
-            Environment.Exit(1);
-        }
+            throw new DatabaseException($"Tried to fetch page number out of bounds. {pageNumber} > {Constants.MAX_PAGES - 1}");
 
         byte[] buffer;
         var page = Pages[pageNumber];
@@ -63,10 +57,7 @@ internal class Pager
         var page = Pages[pageNumber];
 
         if (page is null)
-        {
-            Console.WriteLine($"Page {pageNumber} is not loaded");
-            Environment.Exit(1);
-        }
+            throw new DatabaseException($"Page {pageNumber} is not loaded");
 
         var offset = pageNumber * Constants.PAGE_SIZE;
         FileStream.Seek(offset, SeekOrigin.Begin);
@@ -144,6 +135,19 @@ internal class Pager
         FileStream.Dispose();
     }
 
+    public bool Abort()
+    {
+        var wasOpen = IsTransactionOpen;
+
+        foreach (var page in GetDirtyPages())
+            Pages[page] = null;
+
+        PageCount = (int)(FileStream.Length / Constants.PAGE_SIZE);
+        IsTransactionOpen = false;
+
+        return wasOpen;
+    }
+
     private void WritePages()
     {
         var pages = GetDirtyPages();
@@ -197,10 +201,7 @@ internal class Pager
                     || originalPageCount < 0
                     || originalPageCount > Constants.MAX_PAGES
                     || journal.Length != expectedLength)
-                {
-                    Console.WriteLine("Journal is damaged: its size does not match its header. Database not changed.");
-                    Environment.Exit(1);
-                }
+                    throw new DatabaseException("Journal is damaged: its size does not match its header. Database not changed.");
 
                 var record = new byte[JournalFormat.JOURNAL_RECORD_SIZE];
 
@@ -210,10 +211,7 @@ internal class Pager
                     var pageNumber = BitConverter.ToInt32(record, JournalFormat.JOURNAL_PAGE_NUMBER_OFFSET);
 
                     if (pageNumber < 0 || pageNumber >= originalPageCount)
-                    {
-                        Console.WriteLine("Journal is damaged: a record has an invalid page number. Database not changed.");
-                        Environment.Exit(1);
-                    }
+                        throw new DatabaseException("Journal is damaged: a record has an invalid page number. Database not changed.");
                 }
 
                 journal.Position = JournalFormat.JOURNAL_HEADER_SIZE;
