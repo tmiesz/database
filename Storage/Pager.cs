@@ -114,14 +114,7 @@ internal class Pager
         if (!IsTransactionOpen)
             return TransactionOutcome.NotOpen;
 
-        var pages = GetDirtyPages();
-
-        foreach (var page in pages)
-            Pages[page] = null;
-
-        PageCount = (int)(FileStream.Length / Constants.PAGE_SIZE);
-
-        IsTransactionOpen = false;
+        Abort();
 
         return TransactionOutcome.Success;
     }
