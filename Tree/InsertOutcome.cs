@@ -1,0 +1,6 @@
+enum InsertOutcome
+{
+    Success,
+    Duplicate,
+}
+

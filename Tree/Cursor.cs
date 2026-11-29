@@ -1,22 +1,22 @@
-class Cursor(Table table, int pageNumber, uint initialCellNumber)
+internal class Cursor(Btree tree, int pageNumber, uint initialCellNumber)
 {
-    public Table Table { get; } = table;
-    public LeafNode Leaf { get; private set; } = new(table.Pager.RetrievePage(pageNumber));
+    public Btree Tree { get; } = tree;
+    public LeafNode Leaf { get; private set; } = tree.GetLeafNode(pageNumber);
     public uint CellNumber { get; private set; } = initialCellNumber;
     public int PageNumber { get; private set; } = pageNumber;
     public bool EndOfTable => CellNumber >= Leaf.CellCount;
 
-    public static Cursor CreateAtStart(Table table)
+    public static Cursor CreateAtStart(Btree tree)
     {
-        return FindInPage(table, table.RootPageNumber, 0);
+        return FindInPage(tree, tree.RootPageNumber, new byte[tree.Layout.KeySize]);
     }
 
-    public static Cursor CreateAtKey(Table table, uint key)
+    public static Cursor CreateAtKey(Btree tree, ReadOnlySpan<byte> key)
     {
-        return FindInPage(table, table.RootPageNumber, key);
+        return FindInPage(tree, tree.RootPageNumber, key);
     }
 
-    public Row GetValue() => Leaf.GetRow((int)CellNumber);
+    public ReadOnlySpan<byte> GetValue() => Leaf.GetValue((int)CellNumber);
 
     public void Advance()
     {
@@ -29,28 +29,28 @@ class Cursor(Table table, int pageNumber, uint initialCellNumber)
             if (nextPageNumber != 0)
             {
                 PageNumber = nextPageNumber;
-                Leaf = new LeafNode(Table.Pager.RetrievePage(PageNumber));
+                Leaf = Tree.GetLeafNode(PageNumber);
                 CellNumber = 0;
             }
         }
     }
 
-    private static Cursor FindInPage(Table table, int pageNumber, uint key)
+    private static Cursor FindInPage(Btree tree, int pageNumber, ReadOnlySpan<byte> key)
     {
-        var page = table.Pager.RetrievePage(pageNumber);
+        var page = tree.Pager.RetrievePage(pageNumber);
         var type = Node.GetNodeType(page);
 
         switch (type)
         {
             case NodeType.Leaf:
-                var leaf = new LeafNode(page);
+                var leaf = tree.GetLeafNode(page);
                 var cell = leaf.FindCell(key);
-                return new Cursor(table, pageNumber, (uint)cell);
+                return new Cursor(tree, pageNumber, (uint)cell);
             case NodeType.Internal:
-                var node = new InternalNode(page);
+                var node = tree.GetInternalNode(page);
                 var childNumber = node.FindChildNumber(key);
                 var childPageNumber = node.GetChild(childNumber);
-                return FindInPage(table, childPageNumber, key);
+                return FindInPage(tree, childPageNumber, key);
             default:
                 throw new InvalidOperationException("Unexpected node type.");
         }
