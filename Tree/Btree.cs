@@ -308,5 +308,3 @@ internal class Btree(Pager pager, TreeLayout layout, int rootPageNumber)
             Console.Write("  ");
     }
 }
-
-delegate string KeyFormatter(ReadOnlySpan<byte> key);
