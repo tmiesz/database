@@ -1,7 +1,6 @@
 internal class Pager
 {
     private string FileName { get; }
-    private string JournalFileName => Journal.FileName;
     private Journal Journal { get; }
     private FileStream FileStream { get; }
     private Page?[] Pages { get; } = new Page?[Constants.MAX_PAGES];
@@ -17,7 +16,7 @@ internal class Pager
                 FileAccess.ReadWrite
                 );
         Journal = new Journal(fileName);
-        Recover();
+        Journal.Recover(FileStream);
         var length = FileStream.Length;
         if (length % Constants.PAGE_SIZE != 0)
             throw new DatabaseException("Db file is not a whole number of pages. Corrupt file.");
@@ -158,68 +157,10 @@ internal class Pager
         FileStream.Flush(true);
 
         CrashPoint.At("after-database-written");
-        File.Delete(JournalFileName);
+        Journal.Delete();
 
         foreach (var page in pages)
             Pages[page]!.ClearDirty();
-    }
-
-    private void Recover()
-    {
-        if (!File.Exists(JournalFileName))
-            return;
-
-        using (var journal = new FileStream(JournalFileName, FileMode.Open, FileAccess.Read))
-        {
-            var isValid = false;
-            var header = new byte[JournalFormat.JOURNAL_HEADER_SIZE];
-
-            if (journal.Length >= JournalFormat.JOURNAL_HEADER_SIZE)
-            {
-                journal.ReadExactly(header, 0, header.Length);
-                isValid = BitConverter.ToUInt32(header, JournalFormat.JOURNAL_MAGIC_OFFSET) == JournalFormat.JOURNAL_MAGIC;
-            }
-
-            if (isValid)
-            {
-                var originalPageCount = BitConverter.ToInt32(header, JournalFormat.JOURNAL_ORIGINAL_PAGE_COUNT_OFFSET);
-                var recordCount = BitConverter.ToInt32(header, JournalFormat.JOURNAL_RECORD_COUNT_OFFSET);
-
-                var expectedLength = JournalFormat.JOURNAL_HEADER_SIZE + (long)recordCount * JournalFormat.JOURNAL_RECORD_SIZE;
-                if (recordCount < 0
-                    || originalPageCount < 0
-                    || originalPageCount > Constants.MAX_PAGES
-                    || journal.Length != expectedLength)
-                    throw new DatabaseException("Journal is damaged: its size does not match its header. Database not changed.");
-
-                var record = new byte[JournalFormat.JOURNAL_RECORD_SIZE];
-
-                for (int i = 0; i < recordCount; i++)
-                {
-                    journal.ReadExactly(record, 0, record.Length);
-                    var pageNumber = BitConverter.ToInt32(record, JournalFormat.JOURNAL_PAGE_NUMBER_OFFSET);
-
-                    if (pageNumber < 0 || pageNumber >= originalPageCount)
-                        throw new DatabaseException("Journal is damaged: a record has an invalid page number. Database not changed.");
-                }
-
-                journal.Position = JournalFormat.JOURNAL_HEADER_SIZE;
-
-                for (int i = 0; i < recordCount; i++)
-                {
-                    journal.ReadExactly(record, 0, record.Length);
-                    var pageNumber = BitConverter.ToInt32(record, JournalFormat.JOURNAL_PAGE_NUMBER_OFFSET);
-
-                    FileStream.Seek(pageNumber * Constants.PAGE_SIZE, SeekOrigin.Begin);
-                    FileStream.Write(record, JournalFormat.JOURNAL_PAGE_DATA_OFFSET, Constants.PAGE_SIZE);
-                }
-                FileStream.SetLength(originalPageCount * Constants.PAGE_SIZE);
-                FileStream.Flush(true);
-                CrashPoint.At("after-restore");
-            }
-        }
-
-        File.Delete(JournalFileName);
     }
 }
 
