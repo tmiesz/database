@@ -54,11 +54,7 @@ internal class Pager
 
     public void Flush(int pageNumber)
     {
-        var page = Pages[pageNumber];
-
-        if (page is null)
-            throw new DatabaseException($"Page {pageNumber} is not loaded");
-
+        var page = Pages[pageNumber] ?? throw new InvalidOperationException($"Page {pageNumber} is not loaded");
         var offset = pageNumber * Constants.PAGE_SIZE;
         FileStream.Seek(offset, SeekOrigin.Begin);
 
